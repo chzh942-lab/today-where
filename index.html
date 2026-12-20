@@ -396,7 +396,7 @@
 </div>
 
 <script>
-  const SERVICE_KEY = "B3a02d03c0f4a8dd0549e829e39db921af4308cb4591efbae9f753ed0c9b62b4";
+  const SERVICE_KEY = "B3a02d03c0f4a8dd0549e829e39db921af4308cb4591efbae9f753ed0c9b62b4".trim();
   const LIST_URL = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2";
   const BF_DETAIL_URL = "https://apis.data.go.kr/B551011/KorService2/barrierFreeDetail2";
 
@@ -409,8 +409,8 @@
 
   let selectedRegion = "전체";
   let selectedType = "14";
-  let selectedBfFilters = []; // ["lactationRoom", "stroller", "parking"]
-  let currentSpots = []; // 목록 + 무장애 상세 병합 데이터
+  let selectedBfFilters = [];
+  let currentSpots = [];
 
   const regionBtns = document.querySelectorAll('#region-filters .chip');
   const typeBtns = document.querySelectorAll('#type-filters .chip');
@@ -447,7 +447,8 @@
       params.append("lDongRegnCd", lDongRegnCd);
     }
 
-    const requestUrl = `${LIST_URL}?serviceKey=${encodeURIComponent(SERVICE_KEY)}&${params.toString()}`;
+    // 중복 인코딩 방지를 위해 SERVICE_KEY를 그대로 연결
+    const requestUrl = `${LIST_URL}?serviceKey=${SERVICE_KEY}&${params.toString()}`;
 
     try {
       const response = await fetch(requestUrl);
@@ -481,7 +482,7 @@
       renderCards();
       statusBannerEl.innerHTML = `<span>🔄</span><span>${selectedRegion} 장소 로드 완료! 수유실·유모차 정보를 확인 중...</span>`;
 
-      // 2단계: 각 장소의 무장애 상세 정보(barrierFreeDetail2) 병렬 조회
+      // 2단계: 무장애 상세 정보(barrierFreeDetail2) 병렬 조회
       await loadBarrierFreeDetails(currentSpots);
       statusBannerEl.innerHTML = `<span>✅</span><span>${selectedRegion} 실시간 정보 및 편의시설 확인 완료!</span>`;
     } catch (error) {
@@ -513,7 +514,7 @@
         contentId: spot.contentid
       });
 
-      const url = `${BF_DETAIL_URL}?serviceKey=${encodeURIComponent(SERVICE_KEY)}&${params.toString()}`;
+      const url = `${BF_DETAIL_URL}?serviceKey=${SERVICE_KEY}&${params.toString()}`;
 
       try {
         const res = await fetch(url);
@@ -576,12 +577,11 @@
              <span>📍</span>
            </div>`;
 
-      // 무장애 편의시설 배지 구성
       let badgesHtml = "";
       let familyNoteHtml = "";
 
       if (!item.bfLoaded) {
-        badgesHtml = `<span class="info-badge loading">편의시설 확인 중...</span>`;
+        badgesHtml = `<div class="badge-row"><span class="info-badge loading">편의시설 확인 중...</span></div>`;
       } else if (item.bf) {
         const bf = item.bf;
         const badges = [];
