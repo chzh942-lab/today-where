@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>오늘 어디 가지? - 가족 나들이 스팟</title>
+  <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <style>
+    :root {
+      --bg-color: #f4f7f9;
+      --surface-color: #ffffff;
+      --primary: #3b82f6;
+      --accent-green: #10b981;
+      --accent-green-light: #ecfdf5;
+      --text-main: #1f2937;
+      --text-sub: #6b7280;
+      --border-color: #e5e7eb;
+      --naver-color: #03c75a;
+      --kakao-color: #fee500;
+      --kakao-text: #191919;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-main);
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 430px;
+      background-color: var(--surface-color);
+      min-height: 100vh;
+      box-shadow: 0 0 24px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      padding-bottom: 40px;
+    }
+
+    header {
+      padding: 20px 20px 14px;
+      background: #ffffff;
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      border-bottom: 1px solid #f1f5f9;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .app-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+
+    .app-badge {
+      font-size: 11px;
+      font-weight: 600;
+      background-color: var(--accent-green-light);
+      color: var(--accent-green);
+      padding: 4px 8px;
+      border-radius: 99px;
+    }
+
+    .status-banner {
+      background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%);
+      border: 1px solid #bfdbfe;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      color: #1e40af;
+    }
+
+    .filter-section {
+      padding: 16px 20px;
+      background-color: #ffffff;
+      border-bottom: 8px solid #f4f7f9;
+    }
+
+    .filter-group {
+      margin-bottom: 14px;
+    }
+
+    .filter-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .filter-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-sub);
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .reset-btn {
+      font-size: 11px;
+      color: var(--primary);
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .chip-list {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      padding: 8px 14px;
+      border-radius: 99px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border-color);
+      background-color: #ffffff;
+      color: var(--text-main);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .chip.active {
+      background-color: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    .chip.type-chip.active {
+      background-color: var(--accent-green);
+      border-color: var(--accent-green);
+    }
+
+    .results-section {
+      padding: 18px 20px;
+      flex: 1;
+    }
+
+    .results-header {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .results-count {
+      color: var(--primary);
+    }
+
+    .api-source {
+      font-size: 11px;
+      color: var(--text-sub);
+      font-weight: 500;
+    }
+
+    .card-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .spot-card {
+      background: #ffffff;
+      border: 1px solid #f1f5f9;
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+    }
+
+    .card-thumb {
+      height: 160px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      font-size: 42px;
+      background-color: #e0f2fe;
+      background-size: cover;
+      background-position: center;
+    }
+
+    .region-badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      background: rgba(255, 255, 255, 0.92);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 99px;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-body {
+      padding: 16px;
+    }
+
+    .spot-name {
+      font-size: 17px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+
+    .spot-address {
+      font-size: 12.5px;
+      color: var(--text-sub);
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .spot-tel {
+      font-size: 12px;
+      color: #4b5563;
+      margin-bottom: 14px;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .map-btn {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      padding: 11px 0;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .btn-naver {
+      background-color: var(--naver-color);
+      color: #ffffff;
+    }
+
+    .btn-kakao {
+      background-color: var(--kakao-color);
+      color: var(--kakao-text);
+    }
+
+    .state-box {
+      text-align: center;
+      padding: 48px 16px;
+      color: var(--text-sub);
+    }
+
+    .state-icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    .state-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-main);
+      margin-bottom: 6px;
+    }
+
+    .state-desc {
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <div class="header-top">
+      <div class="app-title">오늘 어디 가지?</div>
+      <div class="app-badge">TourAPI v2 실시간</div>
+    </div>
+    <div class="status-banner" id="status-banner">
+      <span>📡</span>
+      <span>한국관광공사 실시간 공공데이터와 연결되어 있어요!</span>
+    </div>
+  </header>
+
+  <section class="filter-section">
+    <div class="filter-group">
+      <div class="filter-label">
+        <span>어느 지역으로 갈까요?</span>
+      </div>
+      <div class="chip-list" id="region-filters">
+        <button class="chip active" data-region="고양·일산">고양·일산</button>
+        <button class="chip" data-region="서울">서울</button>
+        <button class="chip" data-region="경기">경기 전체</button>
+        <button class="chip" data-region="인천">인천</button>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">
+        <span>어떤 타입의 장소를 찾을까요?</span>
+      </div>
+      <div class="chip-list" id="type-filters">
+        <button class="chip type-chip active" data-type="14">🏛️ 문화시설(실내)</button>
+        <button class="chip type-chip" data-type="12">🌳 관광지</button>
+        <button class="chip type-chip" data-type="28">🎢 레포츠</button>
+        <button class="chip type-chip" data-type="39">🍽️ 맛집</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="results-section">
+    <div class="results-header">
+      <span>추천 스팟 <span class="results-count" id="result-count">0</span>곳</span>
+      <span class="api-source" id="api-source">KorService2</span>
+    </div>
+    <div class="card-list" id="card-list"></div>
+  </main>
+</div>
+
+<script>
+  // 캡처하신 한국관광공사 국문 관광정보 서비스_GW (KorService2) 설정
+  const SERVICE_KEY = "b3a02d03c0fa88dd0549e829e39db921af4308cb4591efbae9f753ed0c9b62b4";
+  const BASE_URL = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2";
+
+  // 지역 코드 매핑 (TourAPI 기준)
+  const regionCodeMap = {
+    "고양·일산": { areaCode: "31", sigunguCode: "2" },
+    "서울": { areaCode: "1", sigunguCode: "" },
+    "경기": { areaCode: "31", sigunguCode: "" },
+    "인천": { areaCode: "2", sigunguCode: "" }
+  };
+
+  let selectedRegion = "고양·일산";
+  let selectedType = "14"; // 14: 문화시설(박물관, 미술관 등 실내 위주)
+
+  const regionBtns = document.querySelectorAll('#region-filters .chip');
+  const typeBtns = document.querySelectorAll('#type-filters .chip');
+  const cardListEl = document.getElementById('card-list');
+  const resultCountEl = document.getElementById('result-count');
+  const statusBannerEl = document.getElementById('status-banner');
+
+  async function fetchTourSpots() {
+    cardListEl.innerHTML = `
+      <div class="state-box">
+        <div class="state-icon">⏳</div>
+        <div class="state-title">실시간 나들이 정보를 불러오는 중...</div>
+        <div class="state-desc">${selectedRegion} 지역 데이터를 조회하고 있습니다.</div>
+      </div>
+    `;
+
+    const { areaCode, sigunguCode } = regionCodeMap[selectedRegion];
+
+    const params = new URLSearchParams({
+      numOfRows: "20",
+      pageNo: "1",
+      MobileOS: "ETC",
+      MobileApp: "TodayWhereApp",
+      _type: "json",
+      arrange: "Q", // 대표 이미지가 있는 인기순
+      contentTypeId: selectedType,
+      areaCode: areaCode
+    });
+
+    if (sigunguCode) {
+      params.append("sigunguCode", sigunguCode);
+    }
+
+    const requestUrl = `${BASE_URL}?serviceKey=${SERVICE_KEY}&${params.toString()}`;
+
+    try {
+      const response = await fetch(requestUrl);
+      if (!response.ok) {
+        throw new Error(`HTTP 오류 (${response.status})`);
+      }
+
+      const json = await response.json();
+
+      // TourAPI 자체 에러코드 확인
+      const resultCode = json?.response?.header?.resultCode;
+      if (resultCode && resultCode !== "0000") {
+        throw new Error(json?.response?.header?.resultMsg || `API 에러 (${resultCode})`);
+      }
+
+      const rawItems = json?.response?.body?.items?.item;
+      const items = Array.isArray(rawItems) ? rawItems : (rawItems ? [rawItems] : []);
+
+      renderCards(items);
+      statusBannerEl.innerHTML = `<span>✅</span><span>${selectedRegion} 실시간 공공데이터 조회 성공!</span>`;
+    } catch (error) {
+      console.error("TourAPI 호출 오류:", error);
+      resultCountEl.textContent = "0";
+      cardListEl.innerHTML = `
+        <div class="state-box">
+          <div class="state-icon">⚠️</div>
+          <div class="state-title">데이터를 불러오지 못했어요</div>
+          <div class="state-desc">
+            사유: ${error.message}<br><br>
+            * 인증키가 방금 발급된 경우 반영에 시간이 걸리거나,<br>
+            브라우저 보안(CORS) 문제일 수 있습니다.<br>
+            (개발자 도구 F12 → Console에서 자세한 내용을 확인하세요)
+          </div>
+        </div>
+      `;
+    }
+  }
+
+  function renderCards(items) {
+    resultCountEl.textContent = items.length;
+
+    if (items.length === 0) {
+      cardListEl.innerHTML = `
+        <div class="state-box">
+          <div class="state-icon">🤔</div>
+          <div class="state-title">해당 조건의 장소가 없어요</div>
+          <div class="state-desc">다른 지역이나 장소 타입을 선택해 보세요!</div>
+        </div>
+      `;
+      return;
+    }
+
+    cardListEl.innerHTML = items.map(item => {
+      const title = item.title || "이름 없음";
+      const addr = `${item.addr1 || ""} ${item.addr2 || ""}`.trim() || "주소 정보 없음";
+      const tel = item.tel ? `📞 ${item.tel}` : "";
+      const img = item.firstimage || item.firstimage2 || "";
+
+      const encodedName = encodeURIComponent(title);
+      const naverUrl = `https://map.naver.com/p/search/${encodedName}`;
+      const kakaoUrl = `https://map.kakao.com/link/search/${encodedName}`;
+
+      const thumbHtml = img
+        ? `<div class="card-thumb" style="background-image: url('${img}');">
+             <span class="region-badge">${selectedRegion}</span>
+           </div>`
+        : `<div class="card-thumb">
+             <span class="region-badge">${selectedRegion}</span>
+             <span>📍</span>
+           </div>`;
+
+      return `
+        <article class="spot-card">
+          ${thumbHtml}
+          <div class="card-body">
+            <h3 class="spot-name">${title}</h3>
+            <p class="spot-address">📍 ${addr}</p>
+            ${tel ? `<p class="spot-tel">${tel}</p>` : ""}
+            <div class="btn-row">
+              <a href="${naverUrl}" target="_blank" rel="noopener noreferrer" class="map-btn btn-naver">
+                N 네이버지도
+              </a>
+              <a href="${kakaoUrl}" target="_blank" rel="noopener noreferrer" class="map-btn btn-kakao">
+                K 카카오맵
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  // 지역 선택 이벤트
+  regionBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      regionBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRegion = btn.dataset.region;
+      fetchTourSpots();
+    });
+  });
+
+  // 장소 타입 선택 이벤트
+  typeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      typeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedType = btn.dataset.type;
+      fetchTourSpots();
+    });
+  });
+
+  // 앱 시작 시 바로 호출
+  fetchTourSpots();
+</script>
+
+</body>
+</html>
