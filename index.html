@@ -227,14 +227,7 @@
     .spot-tel {
       font-size: 12px;
       color: #4b5563;
-      margin-bottom: 10px;
-    }
-
-    .bf-badges {
-      font-size: 12px;
-      color: #6d28d9;
-      font-weight: 600;
-      margin-bottom: 12px;
+      margin-bottom: 14px;
     }
 
     .btn-row {
@@ -340,7 +333,6 @@
   // 한국관광공사 국문 관광정보 서비스_GW (KorService2 v4.5 기준)
   const SERVICE_KEY = "B3a02d03c0f4a8dd0549e829e39db921af4308cb4591efbae9f753ed0c9b62b4";
   const BASE_URL = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2";
-  const BF_DETAIL_URL = "https://apis.data.go.kr/B551011/KorService2/barrierFreeDetail2";
 
   // Ver 4.4 이후 areaCode/sigunguCode 삭제 -> 법정동 시도코드(lDongRegnCd) 사용
   const regionCodeMap = {
@@ -412,7 +404,6 @@
 
       renderCards(items);
       statusBannerEl.innerHTML = `<span>✅</span><span>${selectedRegion} 실시간 공공데이터 조회 성공!</span>`;
-      loadStrollerAndNursing(items);
     } catch (error) {
       console.error("TourAPI 호출 오류:", error);
       resultCountEl.textContent = "0";
@@ -464,7 +455,7 @@
            </div>`;
 
       return `
-        <article class="spot-card" data-id="${item.contentid}">
+        <article class="spot-card">
           ${thumbHtml}
           <div class="card-body">
             <h3 class="spot-name">${title}</h3>
@@ -482,36 +473,6 @@
         </article>
       `;
     }).join('');
-  }
-
-  async function loadStrollerAndNursing(items) {
-    for (const item of items.slice(0, 10)) {
-      if (!item.contentid) continue;
-      const url = `${BF_DETAIL_URL}?serviceKey=${encodeURIComponent(SERVICE_KEY)}&numOfRows=1&pageNo=1&MobileOS=WEB&MobileApp=TodayWhereApp&_type=json&contentId=${item.contentid}`;
-      try {
-        const res = await fetch(url);
-        if (!res.ok) continue;
-        const json = await res.json();
-        const raw = json?.response?.body?.items?.item;
-        const bf = Array.isArray(raw) ? raw[0] : raw;
-        if (!bf) continue;
-
-        const card = document.querySelector(`[data-id="${item.contentid}"]`);
-        if (!card) continue;
-
-        const badges = [];
-        if (String(bf.lactationRoom) === "1") badges.push("🍼 수유실");
-        if (String(bf.stroller) === "1") badges.push("👶 유모차 대여");
-        if (String(bf.parking) === "1") badges.push("🅿️ 장애인 주차");
-
-        if (badges.length > 0) {
-          const badgeBox = document.createElement("div");
-          badgeBox.className = "bf-badges";
-          badgeBox.textContent = badges.join(" · ");
-          card.querySelector(".btn-row").before(badgeBox);
-        }
-      } catch (e) {}
-    }
   }
 
   regionBtns.forEach(btn => {
