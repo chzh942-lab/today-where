@@ -12,6 +12,7 @@
       --primary: #3b82f6;
       --accent-green: #10b981;
       --accent-green-light: #ecfdf5;
+      --accent-purple: #8b5cf6;
       --text-main: #1f2937;
       --text-sub: #6b7280;
       --border-color: #e5e7eb;
@@ -122,7 +123,7 @@
     }
 
     .chip {
-      padding: 8px 14px;
+      padding: 8px 13px;
       border-radius: 99px;
       font-size: 13px;
       font-weight: 600;
@@ -142,6 +143,12 @@
     .chip.type-chip.active {
       background-color: var(--accent-green);
       border-color: var(--accent-green);
+    }
+
+    .chip.bf-chip.active {
+      background-color: var(--accent-purple);
+      border-color: var(--accent-purple);
+      color: #ffffff;
     }
 
     .results-section {
@@ -220,14 +227,62 @@
     .spot-address {
       font-size: 12.5px;
       color: var(--text-sub);
-      margin-bottom: 10px;
+      margin-bottom: 6px;
       line-height: 1.4;
     }
 
     .spot-tel {
       font-size: 12px;
       color: #4b5563;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .info-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background-color: #f3f4f6;
+      color: #374151;
+    }
+
+    .info-badge.lactation {
+      background-color: #fce7f3;
+      color: #be185d;
+    }
+
+    .info-badge.stroller {
+      background-color: #ede9fe;
+      color: #6d28d9;
+    }
+
+    .info-badge.parking {
+      background-color: #dbeafe;
+      color: #1d4ed8;
+    }
+
+    .info-badge.loading {
+      background-color: #f3f4f6;
+      color: #9ca3af;
+    }
+
+    .family-note {
+      background-color: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: #475569;
+      line-height: 1.45;
+      margin-bottom: 12px;
+      white-space: pre-line;
     }
 
     .btn-row {
@@ -315,186 +370,21 @@
         <button class="chip type-chip active" data-type="14">🏛️ 문화시설(실내)</button>
         <button class="chip type-chip" data-type="12">🌳 관광지</button>
         <button class="chip type-chip" data-type="28">🎢 레포츠</button>
-        <button class="chip type-chip" data-type="39">🍽️ 맛집</button>
+        <button class="chip type-chip" data-type="39">🍽️ 맛집(무장애)</button>
+      </div>
+    </div>
+
+    <div class="filter-group">
+      <div class="filter-label">
+        <span>편의시설 필터 (중복 선택)</span>
+      </div>
+      <div class="chip-list" id="bf-filters">
+        <button class="chip bf-chip" data-bf="lactationRoom">🍼 수유실</button>
+        <button class="chip bf-chip" data-bf="stroller">👶 유모차대여</button>
+        <button class="chip bf-chip" data-bf="parking">🅿️ 장애인주차</button>
       </div>
     </div>
   </section>
 
   <main class="results-section">
-    <div class="results-header">
-      <span>추천 스팟 <span class="results-count" id="result-count">0</span>곳</span>
-      <span class="api-source" id="api-source">KorService2</span>
-    </div>
-    <div class="card-list" id="card-list"></div>
-  </main>
-</div>
-
-<script>
-  // 한국관광공사 국문 관광정보 서비스_GW (KorService2 v4.5 기준)
-  const SERVICE_KEY = "B3a02d03c0f4a8dd0549e829e39db921af4308cb4591efbae9f753ed0c9b62b4";
-  const BASE_URL = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2";
-
-  // Ver 4.4 이후 areaCode/sigunguCode 삭제 -> 법정동 시도코드(lDongRegnCd) 사용
-  const regionCodeMap = {
-    "전체": "",
-    "서울": "11",
-    "경기": "41",
-    "인천": "28"
-  };
-
-  let selectedRegion = "전체";
-  let selectedType = "14"; // 14: 문화시설
-
-  const regionBtns = document.querySelectorAll('#region-filters .chip');
-  const typeBtns = document.querySelectorAll('#type-filters .chip');
-  const cardListEl = document.getElementById('card-list');
-  const resultCountEl = document.getElementById('result-count');
-  const statusBannerEl = document.getElementById('status-banner');
-
-  async function fetchTourSpots() {
-    cardListEl.innerHTML = `
-      <div class="state-box">
-        <div class="state-icon">⏳</div>
-        <div class="state-title">실시간 나들이 정보를 불러오는 중...</div>
-        <div class="state-desc">${selectedRegion} 지역 데이터를 조회하고 있습니다.</div>
-      </div>
-    `;
-
-    const lDongRegnCd = regionCodeMap[selectedRegion];
-
-    const params = new URLSearchParams({
-      numOfRows: "20",
-      pageNo: "1",
-      MobileOS: "WEB",
-      MobileApp: "TodayWhereApp",
-      _type: "json",
-      arrange: "Q", // 대표 이미지가 있는 수정일순
-      contentTypeId: selectedType
-    });
-
-    if (lDongRegnCd) {
-      params.append("lDongRegnCd", lDongRegnCd);
-    }
-
-    const requestUrl = `${BASE_URL}?serviceKey=${encodeURIComponent(SERVICE_KEY)}&${params.toString()}`;
-
-    try {
-      const response = await fetch(requestUrl);
-      const rawText = await response.text();
-
-      if (!response.ok) {
-        throw new Error(`HTTP 오류 (${response.status}) - ${rawText.slice(0, 120)}`);
-      }
-
-      // 공공데이터포털 에러가 XML로 반환된 경우 처리
-      if (rawText.trim().startsWith("<")) {
-        const match = rawText.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/);
-        const msg = match ? match[1] : rawText.slice(0, 120);
-        throw new Error(`API 오류: ${msg}`);
-      }
-
-      const json = JSON.parse(rawText);
-      const resultCode = json?.response?.header?.resultCode;
-      if (resultCode && resultCode !== "0000") {
-        throw new Error(json?.response?.header?.resultMsg || `API 에러 (${resultCode})`);
-      }
-
-      const rawItems = json?.response?.body?.items?.item;
-      const items = Array.isArray(rawItems) ? rawItems : (rawItems ? [rawItems] : []);
-
-      renderCards(items);
-      statusBannerEl.innerHTML = `<span>✅</span><span>${selectedRegion} 실시간 공공데이터 조회 성공!</span>`;
-    } catch (error) {
-      console.error("TourAPI 호출 오류:", error);
-      resultCountEl.textContent = "0";
-      cardListEl.innerHTML = `
-        <div class="state-box">
-          <div class="state-icon">⚠️</div>
-          <div class="state-title">데이터를 불러오지 못했어요</div>
-          <div class="state-desc">사유: ${error.message}</div>
-        </div>
-      `;
-    }
-  }
-
-  function renderCards(items) {
-    resultCountEl.textContent = items.length;
-
-    if (items.length === 0) {
-      cardListEl.innerHTML = `
-        <div class="state-box">
-          <div class="state-icon">🤔</div>
-          <div class="state-title">해당 조건의 장소가 없어요</div>
-          <div class="state-desc">다른 지역이나 장소 타입을 선택해 보세요!</div>
-        </div>
-      `;
-      return;
-    }
-
-    cardListEl.innerHTML = items.map(item => {
-      const title = item.title || "이름 없음";
-      const addr = `${item.addr1 || ""} ${item.addr2 || ""}`.trim() || "주소 정보 없음";
-      const tel = item.tel ? `📞 ${item.tel}` : "";
-      const img = item.firstimage || item.firstimage2 || "";
-
-      const encodedName = encodeURIComponent(title);
-      const naverUrl = `https://map.naver.com/p/search/${encodedName}`;
-      const kakaoUrl = `https://map.kakao.com/link/search/${encodedName}`;
-
-      const regionLabel = selectedRegion === "전체"
-        ? (item.addr1 ? item.addr1.split(" ")[0] : "전국")
-        : selectedRegion;
-
-      const thumbHtml = img
-        ? `<div class="card-thumb" style="background-image: url('${img}');">
-             <span class="region-badge">${regionLabel}</span>
-           </div>`
-        : `<div class="card-thumb">
-             <span class="region-badge">${regionLabel}</span>
-             <span>📍</span>
-           </div>`;
-
-      return `
-        <article class="spot-card">
-          ${thumbHtml}
-          <div class="card-body">
-            <h3 class="spot-name">${title}</h3>
-            <p class="spot-address">📍 ${addr}</p>
-            ${tel ? `<p class="spot-tel">${tel}</p>` : ""}
-            <div class="btn-row">
-              <a href="${naverUrl}" target="_blank" rel="noopener noreferrer" class="map-btn btn-naver">
-                N 네이버지도
-              </a>
-              <a href="${kakaoUrl}" target="_blank" rel="noopener noreferrer" class="map-btn btn-kakao">
-                K 카카오맵
-              </a>
-            </div>
-          </div>
-        </article>
-      `;
-    }).join('');
-  }
-
-  regionBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      regionBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedRegion = btn.dataset.region;
-      fetchTourSpots();
-    });
-  });
-
-  typeBtns.forEach(btn => {
-    btn.addEventListener('click', () => {
-      typeBtns.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      selectedType = btn.dataset.type;
-      fetchTourSpots();
-    });
-  });
-
-  fetchTourSpots();
-</script>
-
-</body>
-</html>
+    <div class="results
