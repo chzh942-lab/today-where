@@ -370,7 +370,7 @@
         <button class="chip type-chip active" data-type="14">🏛️ 문화시설(실내)</button>
         <button class="chip type-chip" data-type="12">🌳 관광지</button>
         <button class="chip type-chip" data-type="28">🎢 레포츠</button>
-        <button class="chip type-chip" data-type="39">🍽️ 맛집(무장애)</button>
+        <button class="chip type-chip" data-type="39">🍽️ 맛집</button>
       </div>
     </div>
 
@@ -387,4 +387,292 @@
   </section>
 
   <main class="results-section">
-    <div class="results
+    <div class="results-header">
+      <span>추천 스팟 <span class="results-count" id="result-count">0</span>곳</span>
+      <span class="api-source" id="api-source">KorService2 + 무장애(상위 10건)</span>
+    </div>
+    <div class="card-list" id="card-list"></div>
+  </main>
+</div>
+
+<script>
+  const SERVICE_KEY = "B3a02d03c0f4a8dd0549e829e39db921af4308cb4591efbae9f753ed0c9b62b4";
+  const BASE_URL = "https://apis.data.go.kr/B551011/KorService2/areaBasedList2";
+  const BF_DETAIL_URL = "https://apis.data.go.kr/B551011/KorService2/barrierFreeDetail2";
+
+  const regionCodeMap = {
+    "전체": "",
+    "서울": "11",
+    "경기": "41",
+    "인천": "28"
+  };
+
+  let selectedRegion = "전체";
+  let selectedType = "14";
+  let selectedBfFilters = [];
+  let currentSpots = [];
+
+  const regionBtns = document.querySelectorAll('#region-filters .chip');
+  const typeBtns = document.querySelectorAll('#type-filters .chip');
+  const bfBtns = document.querySelectorAll('#bf-filters .chip');
+  const cardListEl = document.getElementById('card-list');
+  const resultCountEl = document.getElementById('result-count');
+  const statusBannerEl = document.getElementById('status-banner');
+
+  async function fetchTourSpots() {
+    selectedBfFilters = [];
+    bfBtns.forEach(b => b.classList.remove('active'));
+
+    cardListEl.innerHTML = `
+      <div class="state-box">
+        <div class="state-icon">⏳</div>
+        <div class="state-title">실시간 나들이 정보를 불러오는 중...</div>
+        <div class="state-desc">${selectedRegion} 지역 데이터를 조회하고 있습니다.</div>
+      </div>
+    `;
+
+    const lDongRegnCd = regionCodeMap[selectedRegion];
+
+    const params = new URLSearchParams({
+      numOfRows: "10",
+      pageNo: "1",
+      MobileOS: "WEB",
+      MobileApp: "TodayWhereApp",
+      _type: "json",
+      arrange: "Q",
+      contentTypeId: selectedType
+    });
+
+    if (lDongRegnCd) {
+      params.append("lDongRegnCd", lDongRegnCd);
+    }
+
+    const requestUrl = `${BASE_URL}?serviceKey=${encodeURIComponent(SERVICE_KEY)}&${params.toString()}`;
+
+    try {
+      const response = await fetch(requestUrl);
+      const rawText = await response.text();
+
+      if (!response.ok) {
+        throw new Error(`HTTP 오류 (${response.status}) - ${rawText.slice(0, 120)}`);
+      }
+
+      if (rawText.trim().startsWith("<")) {
+        const match = rawText.match(/<returnAuthMsg>(.*?)<\/returnAuthMsg>/);
+        const msg = match ? match[1] : rawText.slice(0, 120);
+        throw new Error(`API 오류: ${msg}`);
+      }
+
+      const json = JSON.parse(rawText);
+      const resultCode = json?.response?.header?.resultCode;
+      if (resultCode && resultCode !== "0000") {
+        throw new Error(json?.response?.header?.resultMsg || `API 에러 (${resultCode})`);
+      }
+
+      const rawItems = json?.response?.body?.items?.item;
+      const items = Array.isArray(rawItems) ? rawItems : (rawItems ? [rawItems] : []);
+
+      currentSpots = items.map(item => ({
+        ...item,
+        bfLoaded: false,
+        bf: null
+      }));
+      renderCards();
+      statusBannerEl.innerHTML = `<span>🔄</span><span>${selectedRegion} 장소 로드 완료! 수유실·유모차 확인 중...</span>`;
+
+      await loadBarrierFreeDetails(currentSpots);
+      statusBannerEl.innerHTML = `<span>✅</span><span>${selectedRegion} 실시간 정보 및 편의시설 확인 완료!</span>`;
+    } catch (error) {
+      console.error("TourAPI 호출 오류:", error);
+      resultCountEl.textContent = "0";
+      cardListEl.innerHTML = `
+        <div class="state-box">
+          <div class="state-icon">⚠️</div>
+          <div class="state-title">데이터를 불러오지 못했어요</div>
+          <div class="state-desc">사유: ${error.message}</div>
+        </div>
+      `;
+    }
+  }
+
+  async function loadBarrierFreeDetails(spots) {
+    // 과부하 및 403 차단을 막기 위해 상위 10건만 순차/소량 조회
+    const targetSpots = spots.slice(0, 10);
+
+    const tasks = targetSpots.map(async (spot) => {
+      if (!spot.contentid) {
+        spot.bfLoaded = true;
+        return;
+      }
+
+      const params = new URLSearchParams({
+        numOfRows: "1",
+        pageNo: "1",
+        MobileOS: "WEB",
+        MobileApp: "TodayWhereApp",
+        _type: "json",
+        contentId: spot.contentid
+      });
+
+      const url = `${BF_DETAIL_URL}?serviceKey=${encodeURIComponent(SERVICE_KEY)}&${params.toString()}`;
+
+      try {
+        const res = await fetch(url);
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        const rawItem = json?.response?.body?.items?.item;
+        const detail = Array.isArray(rawItem) ? rawItem[0] : rawItem;
+        spot.bf = detail || null;
+      } catch (e) {
+        spot.bf = null;
+      } finally {
+        spot.bfLoaded = true;
+      }
+    });
+
+    await Promise.all(tasks);
+    renderCards();
+  }
+
+  function renderCards() {
+    const filtered = currentSpots.filter(spot => {
+      if (selectedBfFilters.length === 0) return true;
+      if (!spot.bf) return false;
+      return selectedBfFilters.every(key => String(spot.bf[key]) === "1");
+    });
+
+    resultCountEl.textContent = filtered.length;
+
+    if (filtered.length === 0) {
+      cardListEl.innerHTML = `
+        <div class="state-box">
+          <div class="state-icon">🤔</div>
+          <div class="state-title">조건에 맞는 장소가 없어요</div>
+          <div class="state-desc">편의시설 필터를 조금 줄이거나 다른 지역을 선택해 보세요!</div>
+        </div>
+      `;
+      return;
+    }
+
+    cardListEl.innerHTML = filtered.map(item => {
+      const title = item.title || "이름 없음";
+      const addr = `${item.addr1 || ""} ${item.addr2 || ""}`.trim() || "주소 정보 없음";
+      const tel = item.tel ? `📞 ${item.tel}` : "";
+      const img = item.firstimage || item.firstimage2 || "";
+
+      const encodedName = encodeURIComponent(title);
+      const naverUrl = `https://map.naver.com/p/search/${encodedName}`;
+      const kakaoUrl = `https://map.kakao.com/link/search/${encodedName}`;
+
+      const regionLabel = selectedRegion === "전체"
+        ? (item.addr1 ? item.addr1.split(" ")[0] : "전국")
+        : selectedRegion;
+
+      const thumbHtml = img
+        ? `<div class="card-thumb" style="background-image: url('${img}');">
+             <span class="region-badge">${regionLabel}</span>
+           </div>`
+        : `<div class="card-thumb">
+             <span class="region-badge">${regionLabel}</span>
+             <span>📍</span>
+           </div>`;
+
+      let badgesHtml = "";
+      let familyNoteHtml = "";
+
+      if (!item.bfLoaded) {
+        badgesHtml = `<div class="badge-row"><span class="info-badge loading">편의시설 확인 중...</span></div>`;
+      } else if (item.bf) {
+        const bf = item.bf;
+        const badges = [];
+        if (String(bf.lactationRoom) === "1") {
+          badges.push(`<span class="info-badge lactation">🍼 수유실</span>`);
+        }
+        if (String(bf.stroller) === "1") {
+          const cnt = bf.strollerCount ? `(${bf.strollerCount}대)` : "";
+          const loc = bf.strollerRentalLocation ? ` · ${bf.strollerRentalLocation}` : "";
+          badges.push(`<span class="info-badge stroller">👶 유모차 대여${cnt}${loc}</span>`);
+        }
+        if (String(bf.parking) === "1") {
+          badges.push(`<span class="info-badge parking">🅿️ 장애인 주차</span>`);
+        }
+        if (String(bf.elevator) === "1") {
+          badges.push(`<span class="info-badge">🛗 엘리베이터</span>`);
+        }
+
+        if (badges.length > 0) {
+          badgesHtml = `<div class="badge-row">${badges.join("")}</div>`;
+        } else {
+          badgesHtml = `<div class="badge-row"><span class="info-badge">등록된 영유아 편의시설 없음</span></div>`;
+        }
+
+        if (bf.infantsFamilyEtcInfo) {
+          const text = bf.infantsFamilyEtcInfo.replace(/<br\s*\/?>/gi, "\n").trim();
+          if (text) {
+            familyNoteHtml = `<div class="family-note">👶 ${text}</div>`;
+          }
+        }
+      } else {
+        badgesHtml = `<div class="badge-row"><span class="info-badge">무장애 정보 미등록</span></div>`;
+      }
+
+      return `
+        <article class="spot-card">
+          ${thumbHtml}
+          <div class="card-body">
+            <h3 class="spot-name">${title}</h3>
+            <p class="spot-address">📍 ${addr}</p>
+            ${tel ? `<p class="spot-tel">${tel}</p>` : ""}
+            ${badgesHtml}
+            ${familyNoteHtml}
+            <div class="btn-row">
+              <a href="${naverUrl}" target="_blank" rel="noopener noreferrer" class="map-btn btn-naver">
+                N 네이버지도
+              </a>
+              <a href="${kakaoUrl}" target="_blank" rel="noopener noreferrer" class="map-btn btn-kakao">
+                K 카카오맵
+              </a>
+            </div>
+          </div>
+        </article>
+      `;
+    }).join('');
+  }
+
+  regionBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      regionBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedRegion = btn.dataset.region;
+      fetchTourSpots();
+    });
+  });
+
+  typeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      typeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      selectedType = btn.dataset.type;
+      fetchTourSpots();
+    });
+  });
+
+  bfBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.bf;
+      if (selectedBfFilters.includes(key)) {
+        selectedBfFilters = selectedBfFilters.filter(k => k !== key);
+        btn.classList.remove('active');
+      } else {
+        selectedBfFilters.push(key);
+        btn.classList.add('active');
+      }
+      renderCards();
+    });
+  });
+
+  fetchTourSpots();
+</script>
+
+</body>
+</html>
